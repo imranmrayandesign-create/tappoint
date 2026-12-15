@@ -1,0 +1,13 @@
+services:
+  tappoint:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      BASE_URL: http://localhost:3000
+      SESSION_SECRET: change-this-to-a-long-random-secret
+      NODE_ENV: production
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
