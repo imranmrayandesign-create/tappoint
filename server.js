@@ -157,6 +157,7 @@ app.post('/api/public/:slug/action',(req,res)=>{const d=publicData(req.params.sl
 app.post('/api/public/:slug/review',(req,res)=>{const d=publicData(req.params.slug,req.body.token);if(!d)return res.status(404).json({error:'Venue not found'});const rating=Number(req.body.rating);if(!Number.isInteger(rating)||rating<1||rating>5)return res.status(400).json({error:'Choose a rating from 1 to 5'});db.prepare('INSERT INTO reviews(venue_id,rating,message) VALUES(?,?,?)').run(d.venue.id,rating,String(req.body.message||'').slice(0,500));res.json({ok:true});});
 app.get('/api/qr/:id',requireAuth,async(req,res)=>{const t=db.prepare('SELECT * FROM tables WHERE id=? AND venue_id=?').get(req.params.id,req.venue.id);if(!t)return res.status(404).end();const url=`${BASE_URL}/v/${req.venue.slug}?t=${t.token}`;res.type('png').send(await QRCode.toBuffer(url,{width:600,margin:2,color:{dark:'#14211e',light:'#ffffff'}}));});
 app.get('/v/:slug',(req,res)=>res.sendFile(path.join(__dirname,'public','venue.html')));
+app.get('/',(req,res)=>res.redirect('/admin'));
 app.get('/admin',(req,res)=>res.sendFile(path.join(__dirname,'public','admin.html')));
 app.get('/health',(req,res)=>res.json({ok:true,service:'TapPoint'}));
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'Something went wrong. Please try again.'});});
