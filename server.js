@@ -160,4 +160,4 @@ app.get('/v/:slug',(req,res)=>res.sendFile(path.join(__dirname,'public','venue.h
 app.get('/admin',(req,res)=>res.sendFile(path.join(__dirname,'public','admin.html')));
 app.get('/health',(req,res)=>res.json({ok:true,service:'TapPoint'}));
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'Something went wrong. Please try again.'});});
-app.listen(PORT,()=>console.log(`TapPoint running at ${BASE_URL}`));
+app.listen(PORT, '0.0.0.0', ()=>console.log(`TapPoint running on 0.0.0.0:${PORT} (${BASE_URL})`));
