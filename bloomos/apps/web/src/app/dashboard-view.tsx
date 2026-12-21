@@ -7,6 +7,7 @@ import {
   Package, Plus, Search, Settings2, ShoppingBag, Sparkles, Users, Wallet,
 } from "lucide-react";
 import { useState } from "react";
+import Link from "next/link";
 
 const navGroups = [
   { label: "WORKSPACE", items: [
@@ -53,7 +54,9 @@ export default function DashboardView({ storeName, branchName, userName }: { sto
         <nav className="side-nav">
           {navGroups.map((group) => <div className="nav-group" key={group.label}>
             <div className="nav-label">{group.label}</div>
-            {group.items.map(({ label, icon: Icon, count }) => <button key={label} onClick={() => setActiveNav(label)} className={`nav-item ${activeNav === label ? "active" : ""}`}>
+            {group.items.map(({ label, icon: Icon, count }) => label === "Products" ? <Link key={label} href="/products" className="nav-item">
+              <Icon size={18} strokeWidth={1.8}/><span>{label}</span>{count && <span className="nav-count">{count}</span>}
+            </Link> : <button key={label} onClick={() => setActiveNav(label)} className={`nav-item ${activeNav === label ? "active" : ""}`}>
               <Icon size={18} strokeWidth={1.8}/><span>{label}</span>{count && <span className="nav-count">{count}</span>}
             </button>)}
           </div>)}
