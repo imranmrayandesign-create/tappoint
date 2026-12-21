@@ -61,7 +61,7 @@ export default function DashboardView({ storeName, branchName, userName }: { sto
         <div className="sidebar-bottom">
           <div className="help-card"><div className="help-icon"><Sparkles size={16}/></div><strong>Bloom AI</strong><p>Ваш помощник в управлении цветочным бизнесом.</p><button onClick={() => setActiveNav("Bloom AI")}>Попробовать <ArrowRight size={14}/></button></div>
           <button className="nav-item"><Settings2 size={18}/><span>Настройки</span></button>
-          <div className="profile-row"><div className="profile-avatar">IM</div><div className="profile-meta"><strong>Имран</strong><span>Владелец</span></div><MoreHorizontal size={19} className="muted-icon"/></div>
+          <div className="profile-row"><div className="profile-avatar">IM</div><div className="profile-meta"><strong>{userName}</strong><span>Владелец</span></div><form action="/auth/signout" method="post"><button className="icon-button" aria-label="Выйти" title="Выйти">↗</button></form></div>
         </div>
       </aside>
 
