@@ -394,43 +394,21 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   insert into public.profiles (id, full_name)
   values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', ''))
   on conflict (id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
--- Safe onboarding RPC: creates a tenant, its owner membership, and the first branch.
-create or replace function public.create_tenant(
-  tenant_name text,
-  tenant_slug text,
-  first_branch_name text default 'Main branch'
-)
-returns uuid
-language plpgsql
-security definer
-set search_path = public
-as $
-declare
-  new_tenant_id uuid;
-  clean_slug text;
-begin
-  if auth.uid() is null then
-    raise exception 'Authentication required';
-  end if;
-  if length(trim(coalesce(tenant_name, ''))) < 2 then
-    raise exception 'Store name must contain at least 2 characters';
-  end if;
-  clean_slug := lower(trim(coalesce(tenant_slug, '')));
-  if clean_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*
+-- Tenant onboarding is defined in 0002_create_tenant_rpc.sql.
 create or replace function public.set_updated_at()
 returns trigger language plpgsql
 set search_path = public
