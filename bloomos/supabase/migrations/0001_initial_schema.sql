@@ -511,8 +511,8 @@ create policy "tenant_members_update_admin" on public.tenant_members
 for update to authenticated using (public.has_tenant_role(tenant_id, array['owner','admin']::public.member_role[]))
 with check (public.has_tenant_role(tenant_id, array['owner','admin']::public.member_role[]));
 
--- All tenant-scoped tables receive a baseline tenant-isolation policy.
--- Fine-grained role policies will be added as individual modules are implemented.
+-- Tenant isolation and baseline role-based authorization.
+-- Members can read their tenant data; writes are restricted by role.
 do $$
 declare t text;
 begin
@@ -525,8 +525,55 @@ begin
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format(
-      'create policy %I on public.%I for all to authenticated using (public.is_tenant_member(tenant_id)) with check (public.is_tenant_member(tenant_id))',
-      t || '_tenant_isolation',
+      'create policy %I on public.%I for select to authenticated using (public.is_tenant_member(tenant_id))',
+      t || '_tenant_select',
+      t
+    );
+  end loop;
+
+  -- General management tables: owner, admin and manager can write.
+  foreach t in array array[
+    'customers','product_categories','products','suppliers','inventory_items',
+    'bouquet_recipes','recipe_components','nfc_tags','storefront_settings','automation_rules'
+  ] loop
+    execute format(
+      'create policy %I on public.%I for all to authenticated using (public.has_tenant_role(tenant_id, array[''owner'',''admin'',''manager'']::public.member_role[])) with check (public.has_tenant_role(tenant_id, array[''owner'',''admin'',''manager'']::public.member_role[]))',
+      t || '_manager_write',
+      t
+    );
+  end loop;
+
+  -- Branch administration is restricted to owners and admins.
+  foreach t in array array['branches','user_branch_access'] loop
+    execute format(
+      'create policy %I on public.%I for all to authenticated using (public.has_tenant_role(tenant_id, array[''owner'',''admin'']::public.member_role[])) with check (public.has_tenant_role(tenant_id, array[''owner'',''admin'']::public.member_role[]))',
+      t || '_admin_write',
+      t
+    );
+  end loop;
+
+  -- Florists may process orders and record stock movements, but cannot rewrite history.
+  foreach t in array array['orders','order_items','inventory_batches'] loop
+    execute format(
+      'create policy %I on public.%I for all to authenticated using (public.has_tenant_role(tenant_id, array[''owner'',''admin'',''manager'',''florist'']::public.member_role[])) with check (public.has_tenant_role(tenant_id, array[''owner'',''admin'',''manager'',''florist'']::public.member_role[]))',
+      t || '_operations_write',
+      t
+    );
+  end loop;
+
+  create policy "inventory_movements_insert_staff" on public.inventory_movements
+    for insert to authenticated
+    with check (public.has_tenant_role(tenant_id, array['owner','admin','manager','florist']::public.member_role[]));
+
+  create policy "order_status_history_insert_staff" on public.order_status_history
+    for insert to authenticated
+    with check (public.has_tenant_role(tenant_id, array['owner','admin','manager','florist']::public.member_role[]));
+
+  -- Finance data is available to accountants and management.
+  foreach t in array array['payments','expenses'] loop
+    execute format(
+      'create policy %I on public.%I for all to authenticated using (public.has_tenant_role(tenant_id, array[''owner'',''admin'',''manager'',''accountant'']::public.member_role[])) with check (public.has_tenant_role(tenant_id, array[''owner'',''admin'',''manager'',''accountant'']::public.member_role[]))',
+      t || '_finance_write',
       t
     );
   end loop;
